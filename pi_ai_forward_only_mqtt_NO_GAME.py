@@ -56,7 +56,7 @@ def start_zeroconf():
 zeroconf, zeroconf_info = start_zeroconf()
 
 # ================= FACE DETECTION =================
-face = cv2.CascadeClassifier(dir
+face = cv2.CascadeClassifier(
     "/usr/share/opencv4/haarcascades/haarcascade_frontalface_default.xml"
 )
 
