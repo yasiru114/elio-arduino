@@ -3,8 +3,41 @@ import cv2
 import time
 import json
 import socket
+import sys
 import paho.mqtt.client as mqtt
 from zeroconf import ServiceInfo, Zeroconf
+
+# ================= HOST CONNECTIVITY CHECK =================
+ESP32_HOST = "luna-motor-esp32.local"
+ESP32_PORT = 1883
+ESP32_TIMEOUT = 5  # seconds
+
+def check_esp32_connection(host: str, port: int, timeout: int) -> None:
+    """
+    Resolve and TCP-ping the ESP32 before anything else starts.
+    Exits with a non-zero status code if the host is unreachable.
+    """
+    print(f"[startup] Checking connection to {host}:{port} ...")
+    try:
+        # getaddrinfo resolves .local via mDNS (requires avahi/bonjour on the Pi)
+        results = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+        if not results:
+            raise OSError(f"Could not resolve {host}")
+        ip = results[0][4][0]
+        print(f"[startup] Resolved {host} -> {ip}")
+
+        # Attempt a real TCP connection to confirm the port is open
+        with socket.create_connection((ip, port), timeout=timeout):
+            pass
+
+        print(f"[startup] ✓ Connected to {host} ({ip}:{port}) — continuing startup.\n")
+
+    except OSError as exc:
+        print(f"[startup] ✗ Cannot reach {host}:{port} — {exc}")
+        print("[startup] Make sure luna-motor-esp32 is powered on and on the same network.")
+        sys.exit(1)
+
+check_esp32_connection(ESP32_HOST, ESP32_PORT, ESP32_TIMEOUT)
 
 # ================= MQTT =================
 # MQTT broker runs on this Raspberry Pi
